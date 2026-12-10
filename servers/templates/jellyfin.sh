@@ -6,7 +6,12 @@ description="Install jellyfin on stable (13/trixie)"
 set -e
 
 debian_version="trixie"    # /!\ Change this every new stable version
-my_scriptpath="$(dirname "$(realpath "$0")")"
+
+if [[ $scriptpath ]] ; then
+    my_apt="$scriptpath/apt"
+else
+    my_apt="$(dirname "$(realpath "$0")")/../apt"
+fi
 
 
 usage() {
@@ -54,7 +59,7 @@ gpgkey_url="https://repo.jellyfin.org/jellyfin_team.gpg.key"
 wget -O- $gpgkey_url | gpg --dearmor --yes --output /usr/share/keyrings/jellyfin.gpg
 chmod 644 /usr/share/keyrings/jellyfin.gpg
 
-cp -f "$my_scriptpath/apt/jellyfin.sources" /etc/apt/sources.list.d/
+cp -f "$my_apt/jellyfin.sources" /etc/apt/sources.list.d/
 
 apt update
 

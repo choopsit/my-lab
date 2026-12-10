@@ -17,14 +17,13 @@
         <value type="int" value="9"/>
         <value type="int" value="4"/>
         <value type="int" value="15"/>
-        <value type="int" value="16"/>
+        <value type="int" value="8"/>
+        <value type="int" value="13"/>
         <value type="int" value="7"/>
         <value type="int" value="6"/>
         <value type="int" value="14"/>
         <value type="int" value="12"/>
         <value type="int" value="11"/>
-        <value type="int" value="13"/>
-        <value type="int" value="8"/>
         <value type="int" value="10"/>
       </property>
       <property name="background-style" type="uint" value="1"/>
@@ -82,12 +81,12 @@
       <property name="expand" type="bool" value="true"/>
     </property>
     <property name="plugin-8" type="string" value="clock">
-      <property name="digital-layout" type="uint" value="3"/>
-      <property name="digital-date-font" type="string" value="Sans Bold 9"/>
+      <property name="digital-layout" type="uint" value="2"/>
+      <property name="digital-date-font" type="string" value="Sans Bold 10"/>
       <property name="tooltip-format" type="string" value="%A %d %B %Y"/>
-      <property name="digital-date-format" type="string" value="%a, %d %b - %R"/>
+      <property name="digital-date-format" type="string" value="%a %d %b - %R"/>
       <property name="digital-time-font" type="string" value="Sans Bold 10"/>
-      <property name="digital-time-format" type="string" value="- %R"/>
+      <property name="digital-time-format" type="string" value="%R"/>
     </property>
     <property name="plugin-10" type="string" value="actions">
       <property name="button-title" type="uint" value="3"/>
@@ -144,12 +143,9 @@
         <property name="show" type="bool" value="true"/>
         <property name="animate" type="bool" value="true"/>
         <property name="lines" type="int" value="1"/>
-        <property name="color" type="string" value="rgb(222,221,218)"/>
+        <property name="color" type="string" value="rgb(162,155,135)"/>
         <property name="use-color" type="bool" value="true"/>
-        <property name="font" type="string" value="Sans 10"/>
-      </property>
-      <property name="labels" type="empty">
-        <property name="label0" type="int" value="3"/>
+        <property name="font" type="string" value="Sans Bold 9"/>
       </property>
     </property>
     <property name="plugin-14" type="string" value="notification-plugin"/>
@@ -171,9 +167,9 @@
       <property name="position-profile-alternate" type="bool" value="true"/>
       <property name="menu-opacity" type="int" value="85"/>
       <property name="recent" type="array">
+        <value type="string" value="redshift-gtk.desktop"/>
         <value type="string" value="gimp.desktop"/>
         <value type="string" value="libreoffice-writer.desktop"/>
-        <value type="string" value="redshift-gtk.desktop"/>
         <value type="string" value="org.xfce.mousepad.desktop"/>
         <value type="string" value="xfburn.desktop"/>
         <value type="string" value="xfce4-sensors.desktop"/>
@@ -194,16 +190,7 @@
       </property>
     </property>
     <property name="plugin-15" type="string" value="separator">
-      <property name="style" type="uint" value="1"/>
-    </property>
-    <property name="plugin-16" type="string" value="appmenu">
-      <property name="plugins" type="empty">
-        <property name="plugin-16" type="empty">
-          <property name="expand" type="bool" value="true"/>
-          <property name="bold-application-name" type="bool" value="true"/>
-          <property name="compact-mode" type="bool" value="true"/>
-        </property>
-      </property>
+      <property name="style" type="uint" value="0"/>
     </property>
   </property>
 </channel>

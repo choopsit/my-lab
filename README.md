@@ -1,4 +1,4 @@
-# my-lab
+# my\_lab
 
 ## desktop
 
@@ -13,7 +13,7 @@ Script installing my desktop configuration for debian stable (13/trixie) and sid
     - Default curors-theme: Breeze
     - Accessories: Galculator, Redshift
 - Default terminal-emulator: Terminator
-- Default web-browser: Brave - https://brave.com/
+- Default web-browser: Brave - https://brave.com/ [can select firefox-esr instead (+ firefox on sid)]
 - Image-editor: Gimp
 - Audio-tools: Sound-juicer, soundconverter
 - Games: Steam, Supertuxkart

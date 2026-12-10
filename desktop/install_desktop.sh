@@ -23,10 +23,11 @@ usage() {
 }
 
 gen_checklist() {
-    checklist=()
+    local default="$1"
+    local checklist=()
 
     for choice in $@; do
-        if [[ $choice == "xfce" ]]; then
+        if [[ $choice == $default ]]; then
             checklist+=("$choice" "|" "ON")
         else
             checklist+=("$choice" "|" "OFF")
@@ -152,32 +153,42 @@ install_desktop_environment() {
     apt clean -y
     apt autoclean -y
 
+    # Add brave repo if brave selected as web-browser
+    brave_sources="/etc/apt/sources.list.d/brave-browser-release.sources"
+    if { [[ $my_webbrowser == "brave-browser" ]] && [[ ! -f $brave_sources ]] ; } then
+        # Prerequisites install
+        if ! (dpkg -l | grep -q curl); then
+            apt update
+            apt install -y curl
+        fi
+
+        # Add Brave repo
+        brave_url="https://brave-browser-apt-release.s3.brave.com"
+        brave_keyring="brave-browser-archive-keyring.gpg"
+
+        curl -fsSLo /usr/share/keyrings/$brave_keyring $brave_url/$brave_keyring
+        curl -fsSLo $brave_sources $brave_url/brave-browser.sources
+    fi
+
     # System upgrade
     apt update
     apt upgrade -y
 
-    # Prerequisites install
-    apt install -y curl
-
-    # Setting Brave repos
-    curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
-    curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
-    apt update
-
     # Desktop environment installation
-    browser="brave-browser"
     apt install -y \
         needrestart apt-listbugs \
         linux-headers-amd64 build-essential firmware-iwlwifi nfs-common \
         vim git rsync 7zip htop tree \
         task-desktop task-$my_de-desktop \
         libreoffice-style-sifr ttf-mscorefonts-installer \
-        $browser gimp steam-installer virt-viewer
+        $my_webbrowser gimp steam-installer virt-viewer
 
     specific_packages "$my_de"
 
     # System cleanup
-    (dpkg -l | grep -q "firefox-esr") && apt purge -y firefox-esr
+    if { [[ $my_webbrowser != "firefox-esr" ]] && (dpkg -l | grep -q "firefox-esr") ; }; then
+        apt purge -y firefox-esr
+    fi
 
     apt autoremove --purge -y
 
@@ -202,17 +213,20 @@ if [[ $(whoami) != root ]]; then
 fi
 
 # Check debian version
-(grep -qE "(unstable|sid)" /etc/apt/sources.list) && debian_version="sid"
-for file in /etc/apt/sources.list.d/*; do
-    (grep -qE "(unstable|sid)" $file) && debian_version="sid"
-done
+if [[ -f /etc/apt/sources.list ]]; then
+    (grep -qE "(unstable|sid)" /etc/apt/sources.list) && debian_version="sid"
+else
+    for file in /etc/apt/sources.list.d/*; do
+        (grep -qE "(unstable|sid)" $file) && debian_version="sid"
+    done
+fi
 
 if { [[ $debian_version != "sid" ]] && [[ $(lsb_release -sc) != $debian_version ]] ; } ; then
     echo "ERR: You're not debian $debian_version or sid"
     exit 1
 fi
 
-# Choose desktop environment to install with user profile customization or not
+# Choose desktop environment
 desktop_list=(
     "xfce"
     "gnome"
@@ -224,6 +238,20 @@ desktop_checklist=$(gen_checklist ${desktop_list[@]})
 my_desktop=($(whiptail --separate-output --radiolist "Desktop Environment" \
     $((${#desktop_list[@]}+8)) 40 ${#desktop_list[@]} \
         ${desktop_checklist[@]} 3>&1 1>&2 2>&3))
+
+# Choose web-browser
+webbrowser_list=(
+    "brave-browser"
+    "firefox-esr"
+)
+
+[[ $debian_version == "sid" ]] && webbrowser_list+=("firefox")
+
+webbrowser_checklist=$(gen_checklist ${webbrowser_list[@]})
+
+my_webbrowser=($(whiptail --separate-output --radiolist "Web-browser" \
+    $((${#webbrowser_list[@]}+8)) 40 ${#webbrowser_list[@]} \
+        ${webbrowser_checklist[@]} 3>&1 1>&2 2>&3))
 
 # Set user's config
 sudo_users=()

@@ -6,7 +6,6 @@ description="Install xwiki on stable (13/trixie)"
 set -e
 
 debian_version="trixie"    # /!\ Change this every new stable version
-my_scriptpath="$(dirname "$(realpath "$0")")"
 
 
 usage() {
