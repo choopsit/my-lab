@@ -127,9 +127,8 @@ specific_packages(){
     # Desktop environment adaptation (adding/replacing apps)
     if [[ $my_de == "xfce" ]]; then
         apt install -y \
-            bluetooth blueman \
-            slick-greeter gvfs-backends \
-            redshift-gtk xfce4-appmenu-plugin xfce4-docklike-plugin \
+            slick-greeter gvfs-backends bluetooth blueman \
+            redshift-gtk xfce4-docklike-plugin \
             arc-theme papirus-icon-theme breeze-cursor-theme \
             terminator galculator clapper soundconverter sound-juicer \
             supertuxkart
@@ -179,7 +178,7 @@ install_desktop_environment() {
         needrestart apt-listbugs \
         linux-headers-amd64 build-essential firmware-iwlwifi nfs-common \
         vim git rsync 7zip htop tree \
-        task-desktop task-$my_de-desktop \
+        task-desktop task-$my_de-desktop $nvidia_driver \
         libreoffice-style-sifr ttf-mscorefonts-installer \
         $my_webbrowser gimp steam-installer virt-viewer
 
@@ -252,6 +251,10 @@ webbrowser_checklist=$(gen_checklist ${webbrowser_list[@]})
 my_webbrowser=($(whiptail --separate-output --radiolist "Web-browser" \
     $((${#webbrowser_list[@]}+8)) 40 ${#webbrowser_list[@]} \
         ${webbrowser_checklist[@]} 3>&1 1>&2 2>&3))
+
+# Prepare nvidia-driver installation if needed
+$nvidia_driver=""
+(lspci | grep -q NVIDIA) && $nvidia_driver="nvidia-driver"
 
 # Set user's config
 sudo_users=()
