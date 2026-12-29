@@ -39,23 +39,39 @@ gen_checklist() {
     done
 }
 
+pkgstate() {
+    local pkg=$1
+
+    if (dpkg -l | grep -q "^ii  ${pkg} "); then
+        echo "ON"
+    else
+        echo "OFF"
+    fi
+}
+
 specific_config() {
     local my_de="$1"
     local user="$2"
 
+    dest="/etc/skel"
+    if [[ $user ]]; then
+        dest="/home/$user"
+    fi
+
     if [[ $my_de == "xfce" ]]; then
         my_confs=(
-            "autostart" "dconf" "xfce4" "Thunar" "terminator" "Mousepad" "galculator" "gtk-3.0"
+            "autostart" "dconf" "xfce4" "Thunar" "terminator" "Mousepad" "galculator"
+            "gtk-3.0" "gtk-4.0"
         )
         for my_conf in ${my_confs[@]}; do
-            mkdir -p "/home/$user/.config/$my_conf"
-            cp -rf "$scriptpath/dotfiles/config/$my_conf"/* "/home/$user/.config/$my_conf"/
+            mkdir -p "$dest/.config/$my_conf"
+            cp -rf "$scriptpath/dotfiles/config/$my_conf"/* "$dest/.config/$my_conf"/
         done
 
-        mkdir -p "/home/$user/.local/share/xfce4"
-        cp -rf "$scriptpath/dotfiles/local/share/xfce4"/* "/home/$user/.local/share/xfce4"/
+        mkdir -p "$dest/.local/share/xfce4"
+        cp -rf "$scriptpath/dotfiles/local/share/xfce4"/* "$dest/.local/share/xfce4"/
 
-        cp -f "$scriptpath/dotfiles/config/redshift.conf" "/home/$user/.config"/
+        cp -f "$scriptpath/dotfiles/config/redshift.conf" "$dest/.config"/
     fi
 }
 
@@ -92,13 +108,34 @@ apply_config() {
     chown -R "$user":"$user" "/home/$user"
 }
 
+nextuser_config() {
+    local my_de="$1"
+
+    # Deploy conf
+    cp -f "$scriptpath/dotfiles/profile" "/etc/skel/.profile"
+
+    mkdir -p "/etc/skel/.config/bash"
+    cp -f "$scriptpath/dotfiles/config/bash"/* "/etc/skel/.config/bash"/
+
+    vimplug_url="https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim"
+    vimplug_dest="/etc/skel/.vim/autoload/plug.vim"
+    mkdir -p $(dirname "$vimplug_dest")
+    cp -f "$scriptpath/dotfiles/vim/vimrc" "/etc/skel/.vim"/
+    curl -fLo $vimplug_dest --create-dirs $vimplug_url
+
+    specific_config "$my_de"
+}
+
 lightdm_config() {
     cp -f "$scriptpath/conf/lightdm/10_my.conf" /usr/share/lightdm/lightdm.conf.d/
 }
 
 pulse_config() {
-    pulse_param="flat-volumes = no"
-    sed -e "s/; ${pulse_param}/${pulse_param}/" -i /etc/pulse/daemon.conf
+    pulse_cfg="/etc/pulse/daemon.conf"
+    if [[ -f $pulse_cfg ]]; then
+        pulse_param="flat-volumes = no"
+        sed -e "s/; $pulse_param/$pulse_param/" -i $pulse_cfg
+    fi
 }
 
 redshift_config() {
@@ -128,12 +165,14 @@ specific_packages(){
     if [[ $my_de == "xfce" ]]; then
         apt install -y \
             slick-greeter gvfs-backends bluetooth blueman \
-            redshift-gtk xfce4-docklike-plugin \
+            redshift-gtk xfce4-docklike-plugin xarchiver \
             arc-theme papirus-icon-theme breeze-cursor-theme \
             terminator galculator clapper soundconverter sound-juicer \
             supertuxkart
 
-        apt purge -y xterm vim-tiny parole* atril* xsane*
+        apt purge -y \
+            xterm vim-tiny parole* atril* xsane* tint2* \
+            gnome-keyring* gnome-terminal*  file-roller* cinnamon*
 
         lightdm_config
         pulse_config
@@ -156,7 +195,7 @@ install_desktop_environment() {
     brave_sources="/etc/apt/sources.list.d/brave-browser-release.sources"
     if { [[ $my_webbrowser == "brave-browser" ]] && [[ ! -f $brave_sources ]] ; } then
         # Prerequisites install
-        if ! (dpkg -l | grep -q curl); then
+        if ! (dpkg -l | grep -q " curl "); then
             apt update
             apt install -y curl
         fi
@@ -177,7 +216,7 @@ install_desktop_environment() {
     apt install -y \
         needrestart apt-listbugs \
         linux-headers-amd64 build-essential firmware-iwlwifi nfs-common \
-        vim git rsync 7zip htop tree \
+        vim git rsync 7zip htop tree ${my_services[@]} \
         task-desktop task-$my_de-desktop $nvidia_driver \
         libreoffice-style-sifr ttf-mscorefonts-installer \
         $my_webbrowser gimp steam-installer virt-viewer
@@ -225,6 +264,10 @@ if { [[ $debian_version != "sid" ]] && [[ $(lsb_release -sc) != $debian_version 
     exit 1
 fi
 
+# Prepare nvidia-driver installation if needed
+nvidia_driver=""
+(lspci | grep -q NVIDIA) && $nvidia_driver="nvidia-driver"
+
 # Choose desktop environment
 desktop_list=(
     "xfce"
@@ -252,9 +295,20 @@ my_webbrowser=($(whiptail --separate-output --radiolist "Web-browser" \
     $((${#webbrowser_list[@]}+8)) 40 ${#webbrowser_list[@]} \
         ${webbrowser_checklist[@]} 3>&1 1>&2 2>&3))
 
-# Prepare nvidia-driver installation if needed
-$nvidia_driver=""
-(lspci | grep -q NVIDIA) && $nvidia_driver="nvidia-driver"
+# Choose additional services
+services_list=(
+    "nfs-kernel-server"
+    "openssh-server"
+)
+
+services_checklist=()
+for service in ${services_list[@]}; do
+    services_checklist+=("$service" "|" "$(pkgstate $service)")
+done
+
+my_services=($(whiptail --separate-output --checklist "Additional services" \
+    $((${#services_list[@]}+8)) 40 ${#services_list[@]} \
+        ${services_checklist[@]} 3>&1 1>&2 2>&3))
 
 # Set user's config
 sudo_users=()
@@ -278,6 +332,8 @@ done
 
 # Here we go !
 install_desktop_environment "$my_desktop"
+
+nextuser_config
 
 for sudo_user in ${sudo_users[@]}; do
     adduser "$sudo_user" sudo
