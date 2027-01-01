@@ -67,9 +67,11 @@ hello_icon() {
         if [[ $(whoami) == root ]]; then
             rm -rf "$THEMES_DIR/$theme_name"
             cp -r "$thm_gitpath/$theme_name" "$THEMES_DIR"/
+            gtk-update-icon-cache -f -t "$THEMES_DIR/$theme_name"
         else
             sudo rm -rf "$THEMES_DIR/$theme_name"
             sudo cp -r "$thm_gitpath/$theme_name" "$THEMES_DIR"/
+            sudo gtk-update-icon-cache -f -t "$THEMES_DIR/$theme_name"
         fi
     fi 
     echo
